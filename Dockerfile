@@ -9,8 +9,10 @@ RUN apt-get update && \
 COPY . /opt/hermes
 WORKDIR /opt/hermes
 
-# Install Python and Node dependencies in one layer, no cache
-RUN pip install --no-cache-dir -e ".[all]" --break-system-packages && \
+# Install Python dependencies via uv (avoids pip resolution-too-deep on [all] extras graph)
+# uv.lock is committed; use it to get deterministic, reproducible installs.
+RUN pip install --no-cache-dir --break-system-packages "uv>=0.5.0" && \
+    uv pip install --system --no-cache -e ".[all]" && \
     npm install --prefer-offline --no-audit && \
     npx playwright install --with-deps chromium --only-shell && \
     cd /opt/hermes/scripts/whatsapp-bridge && \
